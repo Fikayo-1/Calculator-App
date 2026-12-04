@@ -1,17 +1,63 @@
-<html>
-    <head><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.css">
-        <link rel="stylesheet" href="index.css">
-    </head>
-    <body>
-        <span id="num1-el"></span>
-        <span id="num2-el"></span>
-        <br>
-        <button onclick="add()">Add</button>
-        <button onclick="substract()">Subtract</button>
-        <button onclick="divide()">Divide</button>
-        <button onclick="multiply()">Multiply</button>
-        <br>
-        <span id="sum-el">Sum: </span>
-        <script src="index.js"></script>
-    </body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculator</title>
+<style>
+:root{--bg:#0f1220;--panel:#181c30;--key:#232842;--key2:#2e3452;--acc:#f5a623;--txt:#eef0fa;--mut:#8b92b8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 30% 10%,#1d2347,var(--bg));font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);padding:16px}
+.calc{width:100%;max-width:340px;background:var(--panel);border-radius:24px;padding:18px;box-shadow:0 30px 60px #0008}
+.screen{background:#0b0e1c;border-radius:16px;padding:14px 16px;margin-bottom:14px;text-align:right;min-height:96px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.expr{color:var(--mut);font-size:.95rem;min-height:1.3em;word-break:break-all}
+.out{font-size:2.4rem;font-weight:600;word-break:break-all;line-height:1.15}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+button{border:0;border-radius:14px;padding:16px 0;font-size:1.2rem;color:var(--txt);background:var(--key);cursor:pointer;transition:transform .05s,background .15s}
+button:hover{background:var(--key2)}button:active{transform:scale(.95)}
+.op{background:#3a2f1a;color:var(--acc)}.op:hover{background:#4b3c20}
+.eq{background:var(--acc);color:#1b1500;font-weight:700}.eq:hover{background:#ffb83d}
+.fn{color:var(--mut)}
+.wide{grid-column:span 2}
+.hint{text-align:center;color:var(--mut);font-size:.75rem;margin-top:12px}
+</style>
+</head>
+<body>
+<main class="calc" aria-label="Calculator">
+  <div class="screen"><div class="expr" id="expr"></div><div class="out" id="out" aria-live="polite">0</div></div>
+  <div class="keys" id="keys">
+    <button class="fn" data-a="clear">AC</button><button class="fn" data-a="back">⌫</button><button class="fn" data-a="pct">%</button><button class="op" data-o="÷">÷</button>
+    <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button><button class="op" data-o="×">×</button>
+    <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button><button class="op" data-o="−">−</button>
+    <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button><button class="op" data-o="+">+</button>
+    <button data-a="neg">±</button><button data-d="0">0</button><button data-d=".">.</button><button class="eq" data-a="eq">=</button>
+  </div>
+  <div class="hint">Keyboard works too: 0-9 + - * / Enter Backspace Esc</div>
+</main>
+<script>
+let cur="0",prev=null,op=null,fresh=false;
+const out=document.getElementById("out"),expr=document.getElementById("expr");
+const fmt=n=>{if(!isFinite(n))return"Can't divide by 0";let s=String(+parseFloat(n.toPrecision(12)));return s};
+function show(){out.textContent=cur;expr.textContent=prev!==null?prev+" "+op:""}
+function calc(a,b,o){a=+a;b=+b;return o==="+"?a+b:o==="−"?a-b:o==="×"?a*b:b===0?NaN:a/b}
+function digit(d){if(cur==="Can't divide by 0")cur="0";if(fresh){cur="0";fresh=false}
+  if(d==="."){if(!cur.includes("."))cur+=".";}else cur=cur==="0"?d:(cur.length<14?cur+d:cur);show()}
+function oper(o){if(cur==="Can't divide by 0")return;
+  if(op&&!fresh){cur=fmt(calc(prev,cur,op));if(cur==="Can't divide by 0"){op=prev=null;show();return}}
+  prev=cur;op=o;fresh=true;show()}
+function eq(){if(op===null)return;const r=fmt(calc(prev,cur,op));expr.textContent=prev+" "+op+" "+cur+" =";cur=r;prev=null;op=null;fresh=true;out.textContent=cur}
+function act(a){if(a==="clear"){cur="0";prev=op=null;fresh=false}
+  else if(a==="back"){cur=cur.length>1&&!fresh&&cur!=="Can't divide by 0"?cur.slice(0,-1):"0"}
+  else if(a==="pct"){cur=fmt(+cur/100)}
+  else if(a==="neg"){if(cur!=="0")cur=cur[0]==="-"?cur.slice(1):"-"+cur}
+  else if(a==="eq"){eq();return}
+  show()}
+document.getElementById("keys").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.d)digit(b.dataset.d);else if(b.dataset.o)oper(b.dataset.o);else act(b.dataset.a)});
+addEventListener("keydown",e=>{const k=e.key;
+  if(/^[0-9.]$/.test(k))digit(k);
+  else if("+-*/".includes(k)){e.preventDefault();oper({"+":"+","-":"−","*":"×","/":"÷"}[k])}
+  else if(k==="Enter"||k==="="){e.preventDefault();eq()}
+  else if(k==="Backspace")act("back");else if(k==="Escape")act("clear");else if(k==="%")act("pct")});
+</script>
+</body>
 </html>
